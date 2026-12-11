@@ -14,11 +14,11 @@ config MACH_EEBBK_SDM660
 	  Support for EEBBK SDM660 devices
 
 menu "EEBBK board selection"
+	depends on ARCH_SDM660
 
-config MACH_EEBBK_H7000
-  bool "EEBBK S5 board"
-  select MACH_EEBBK_SDM660
-  help
-    Support for EEBBK S5 (H7000)
-
+	config MACH_EEBBK_H7000
+		bool "EEBBK S5 board"
+		select MACH_EEBBK_SDM660
+		help
+		  Support for EEBBK S5 (H7000)
 endmenu
