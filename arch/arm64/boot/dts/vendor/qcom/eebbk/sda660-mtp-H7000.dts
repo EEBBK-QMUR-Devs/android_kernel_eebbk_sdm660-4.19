@@ -1,0 +1,61 @@
+/* Copyright (c) 2016-2017, The Linux Foundation. All rights reserved.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 and
+ * only version 2 as published by the Free Software Foundation.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ */
+
+
+/dts-v1/;
+
+#include "../sda660.dtsi"
+#include "../sdm660-mtp.dtsi"
+#include "../sdm660-external-codec.dtsi"
+#include "sda660-mtp-H7000-overlay.dtsi"
+
+/ {
+	model = "Qualcomm Technologies, Inc. EEBBK S5 (H7000)";
+	compatible = "qcom,sda660-mtp", "qcom,sda660", "qcom,mtp";
+	qcom,board-id = <8 0>;
+	qcom,pmic-id = <0x0001001b 0x0101011a 0x0 0x0>,
+			<0x0001001b 0x0201011a 0x0 0x0>,
+			<0x0001001b 0x0102001a 0x0 0x0>;
+
+	/*
+	 * ramoops: console 256KB / record 64KB / pmsg 128KB inside a 896KB
+	 * region.  This must be a single child of /reserved-memory carrying
+	 * compatible, reg *and* the size properties.  fs/pstore/ram.c only ever
+	 * calls platform_get_resource(pdev, IORESOURCE_MEM, 0), so it takes the
+	 * region from the node's own reg and never follows a memory-region
+	 * phandle.  Splitting the sizes onto a separate node leaves that node
+	 * without a reg, the probe fails, and nothing is ever recorded - which
+	 * is exactly the log we need when a boot attempt dies.
+	 *
+	 * No no-map, matching the stock pstore-reserved-mem node, which also
+	 * carries none.  Without it the range stays in the linear map, so
+	 * pfn_valid() is true and ram_core.c takes the persistent_ram_vmap()
+	 * branch.  (no-map would work too: arm64 then publishes the range as a
+	 * non-busy "reserved" iomem resource, so request_mem_region() in the
+	 * iomap branch still succeeds - but the plain mapping is the one the
+	 * stock tree uses.)  Either way of_reserved_mem reserves the range, so
+	 * the page allocator will not hand it out.
+	 */
+	reserved-memory {
+		ramoops_region: ramoops@a0119000 {
+			compatible = "ramoops";
+			reg = <0x0 0xa0119000 0x0 0xe0000>;
+			record-size = <0x10000>;
+			console-size = <0x40000>;
+			pmsg-size = <0x20000>;
+		};
+	};
+};
+
+&tavil_snd {
+	qcom,msm-mbhc-moist-cfg = <0>, <0>, <3>;
+};

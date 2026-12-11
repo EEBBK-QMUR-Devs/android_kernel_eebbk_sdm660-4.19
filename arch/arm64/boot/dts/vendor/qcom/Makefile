@@ -1,3 +1,6 @@
+ifeq ($(CONFIG_MACH_EEBBK_SDM660),y)
+dts-dirs += eebbk
+else # CONFIG_MACH_EEBBK_SDM660
 ifeq ($(CONFIG_BUILD_ARM64_DT_OVERLAY),y)
         dtbo-$(CONFIG_ARCH_KONA) += \
                 kona-cdp-overlay.dtbo \
