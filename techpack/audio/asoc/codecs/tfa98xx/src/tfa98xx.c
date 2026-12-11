@@ -2628,7 +2628,7 @@ static int tfa98xx_probe(struct snd_soc_component *component)
 	return ret;
 }
 
-static int tfa98xx_remove(struct snd_soc_component *component)
+static void tfa98xx_remove(struct snd_soc_component *component)
 {
 	struct tfa98xx *tfa98xx = snd_soc_component_get_drvdata(component);
 	pr_debug("\n");
@@ -2645,23 +2645,12 @@ static int tfa98xx_remove(struct snd_soc_component *component)
 	if (tfa98xx->tfa98xx_wq)
 		destroy_workqueue(tfa98xx->tfa98xx_wq);
 
-	return 0;
+	return;
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,16,0)
-static struct regmap *tfa98xx_get_regmap(struct device *dev)
-{
-	struct tfa98xx *tfa98xx = dev_get_drvdata(dev);
-
-	return tfa98xx->regmap;
-}
-#endif
 static struct snd_soc_component_driver soc_component_dev_tfa98xx = {
 	.probe =	tfa98xx_probe,
 	.remove =	tfa98xx_remove,
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(3,16,0)
-	.get_regmap = tfa98xx_get_regmap,
-#endif
 };
 
 
