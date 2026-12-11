@@ -453,6 +453,7 @@ sdm630-mtp.dtb \
         sda630-pm660a-rcm.dtb \
         sda630-pm660a-qrd-hdk.dtb
 endif
+endif # CONFIG_MACH_EEBBK_SDM660
 
 always		:= $(dtb-y)
 subdir-y	:= $(dts-dirs)
