@@ -22,7 +22,7 @@ jobs:
       - name: Prepare environment
         run: |
           sudo apt-get update
-          sudo apt-get install git automake flex lzop bison gperf build-essential zip curl zlib1g-dev g++-multilib libxml2-utils bzip2 libbz2-dev libbz2-1.0 libghc-bzlib-dev squashfs-tools pngcrush schedtool dpkg-dev liblz4-tool make optipng maven libssl-dev pwgen libswitch-perl policycoreutils minicom libxml-sax-base-perl libxml-simple-perl bc libc6-dev-i386 lib32ncurses5-dev libx11-dev lib32z-dev libgl1-mesa-dev xsltproc unzip device-tree-compiler python2 python3
+          sudo apt-get install -y git bc bison build-essential ccache curl device-tree-compiler flex libelf-dev libssl-dev lz4 lzop python2 python3 unzip zip zlib1g-dev gcc-9-aarch64-linux-gnu binutils-aarch64-linux-gnu
           mkdir -p $GITHUB_WORKSPACE/workdir
           cd $GITHUB_WORKSPACE/workdir
           echo "BUILD_TIME=$(TZ=Asia/Shanghai date "+%Y%m%d%H%M")" >> $GITHUB_ENV
@@ -49,15 +49,15 @@ jobs:
 
       - name: Build kernel
         run: |
+          set -o pipefail
           export KBUILD_BUILD_HOST=Github-Action
-          export KBUILD_BUILD_USER=$(echo ${{ github.actor }})
-          export ARCH="arm64"
-          export SUBARCH="arm64"
-          export CROSS_COMPILE="$GITHUB_WORKSPACE/workdir/gcc/bin/aarch64-linux-android-"          
-          export PATH="$GITHUB_WORKSPACE/workdir/clang/bin:$GITHUB_WORKSPACE/workdir/gcc/bin/:$PATH"
-          export LLVM=1
-          export CC="ccache clang"
-          export LD="ld.lld"
+          export KBUILD_BUILD_USER=${{ github.actor }}
+          export ARCH=arm64
+          export SUBARCH=arm64
+          export CROSS_COMPILE=aarch64-linux-gnu-
+          sudo ln -sf /usr/bin/aarch64-linux-gnu-gcc-9 /usr/local/bin/aarch64-linux-gnu-gcc
+          export CC="ccache aarch64-linux-gnu-gcc"
+          export KCFLAGS="-Wno-error"
           cd $GITHUB_WORKSPACE/workdir/source
           make O=out vendor/sdm660-perf_defconfig vendor/eebbk/sdm660-common.config vendor/eebbk/H7000.config
           make -j$(nproc --all) O=out 2>&1 | tee kernel.log
@@ -78,18 +78,18 @@ jobs:
               exit 1
           fi
 
-      - name: Upload kernel file
+      - name: Upload image file
         if: env.CHECK_FILE_IS_OK == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-4.19
+          name: image-4.19
           path: workdir/source/out/arch/arm64/boot/Image.gz
 
-      - name: Upload kernel+dtb file
+      - name: Upload image.gz-dtb file
         if: env.CHECK_FILE_IS_OK == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-dtb-4.19
+          name: image.gz-dtb-4.19
           path: workdir/source/out/arch/arm64/boot/Image.gz-dtb
           
       - name: Upload dtb file
