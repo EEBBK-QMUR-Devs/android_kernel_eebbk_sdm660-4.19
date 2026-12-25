@@ -2658,8 +2658,13 @@ static struct snd_soc_dai_link msm_mi2s_be_dai_links[] = {
 		.stream_name = "Secondary MI2S Playback",
 		.cpu_dai_name = "msm-dai-q6-mi2s.1",
 		.platform_name = "msm-pcm-routing",
-		.codec_name = "msm-stub-codec.1",
-		.codec_dai_name = "msm-stub-rx",
+		/*.codec_name = "msm-stub-codec.1",
+		.codec_dai_name = "msm-stub-rx",*/
+		.num_codecs = 2,
+		.codecs = (struct snd_soc_dai_link_component[]){
+			{ .name = "tfa98xx.2-0034", .dai_name = "tfa98xx-aif-2-34" },
+			{ .name = "tfa98xx.2-0035", .dai_name = "tfa98xx-aif-2-35" },
+		},
 		.no_pcm = 1,
 		.dpcm_playback = 1,
 		.id = MSM_BACKEND_DAI_SECONDARY_MI2S_RX,
