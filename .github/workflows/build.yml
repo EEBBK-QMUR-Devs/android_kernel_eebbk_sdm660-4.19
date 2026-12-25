@@ -3,7 +3,7 @@ on:
   workflow_call:
   workflow_dispatch:
   push:
-  
+
 jobs:
   build:
     name: build
@@ -22,9 +22,10 @@ jobs:
       - name: Prepare environment
         run: |
           sudo apt-get update
-          sudo apt-get install -y git bc bison build-essential ccache curl device-tree-compiler flex libelf-dev libssl-dev lz4 lzop python2 python3 unzip zip zlib1g-dev gcc-9-aarch64-linux-gnu binutils-aarch64-linux-gnu
+          sudo apt-get install -y git bc bison build-essential ccache curl device-tree-compiler flex libelf-dev libssl-dev lz4 lzop python2 python3 unzip zip zlib1g-dev
           mkdir -p $GITHUB_WORKSPACE/workdir
           cd $GITHUB_WORKSPACE/workdir
+          git clone --depth=1 https://github.com/rockchip-android/gcc-linaro-6.3.1-2017.05-x86_64_aarch64-linux-gnu $GITHUB_WORKSPACE/workdir/gcc-6.3.1
           echo "BUILD_TIME=$(TZ=Asia/Shanghai date "+%Y%m%d%H%M")" >> $GITHUB_ENV
 
       - name: Clone kernel source
@@ -34,7 +35,7 @@ jobs:
       - name: Setting up ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
-         key: build-kernel-mido-kernel
+         key: build-kernel-mido-kernel-gcc6
          max-size: 2G
 
       - name: Build kernel
@@ -44,10 +45,11 @@ jobs:
           export KBUILD_BUILD_USER=${{ github.actor }}
           export ARCH=arm64
           export SUBARCH=arm64
+          export PATH="$GITHUB_WORKSPACE/workdir/gcc-6.3.1/bin:$PATH"
           export CROSS_COMPILE=aarch64-linux-gnu-
-          sudo ln -sf /usr/bin/aarch64-linux-gnu-gcc-9 /usr/local/bin/aarch64-linux-gnu-gcc
           export CC="ccache aarch64-linux-gnu-gcc"
           export KCFLAGS="-Wno-error"
+          aarch64-linux-gnu-gcc --version
           cd $GITHUB_WORKSPACE/workdir/source
           make O=out vendor/sdm660-perf_defconfig vendor/eebbk/sdm660-common.config vendor/eebbk/H7000.config
           make -j$(nproc --all) O=out 2>&1 | tee kernel.log
@@ -81,7 +83,7 @@ jobs:
         with:
           name: image.gz-dtb-4.19
           path: workdir/source/out/arch/arm64/boot/Image.gz-dtb
-          
+
       - name: Upload dtb file
         if: env.CHECK_FILE_IS_OK == 'true'
         uses: actions/upload-artifact@v4
