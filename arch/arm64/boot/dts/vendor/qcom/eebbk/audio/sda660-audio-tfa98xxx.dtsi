@@ -222,23 +222,18 @@
 	 */
 	qcom,wsa-disable;
 	/*
-	 * H7000: TFA9891 speaker amps take MCLK from INT_MCLK0 (analog codec
-	 * internal 9.6MHz clock, see audio-routing above). Stock h7000.dts has
-	 * all-zero ext-mclk. v26/v28 kept <0 1 0 0> which routes SEC_MI2S to
-	 * LPASS ext MCLK_1 instead - tfaRunStartup() then reports
-	 * Tfa98xx_Error_NoClock(5) and the speaker never starts. The v27 boot
-	 * hang was the i2c-probe firmware request (reverted in v28), NOT this
-	 * property, so aligning to stock is now safe.
+	 * H7000: SEC_MI2S is the master for the TFA9891 speaker amps, so
+	 * LPASS must generate BCLK/WS (TFA9891 uses BCK as its DSP/amplifier
+	 * clock; no separate MCLK is needed). The machine driver reads both
+	 * properties with of_property_read_u32_array(..., MI2S_MAX), where
+	 * MI2S_MAX is 5 (PRI, SEC, TERT, QUAT, QUIN). A 4-cell property
+	 * returns -EOVERFLOW, leaving msm_is_mi2s_master[1] = 0; startup
+	 * then requests the external-bit-clock (EBIT) and configures the
+	 * CPU DAI as slave, so no clock ever reaches the TFA9891 and
+	 * tfa_dev_start() fails with DSP_not_running (err 6).
 	 */
-	qcom,msm-mi2s-ext-mclk = <0 0 0 0>;
-	/*
-	 * H7000: SEC_MI2S must be master (LPASS generates BCLK/WS for the
-	 * TFA9891 amps). Stock h7000.dts has qcom,msm-mi2s-master = <0 1 0 0>;
-	 * without it msm_is_mi2s_master[1]=0 and the LPASS waits for an
-	 * external bit clock that never comes -> no BCLK/MCLK on the pins
-	 * (tfa STATUS: AREFS=0 CLKS=0 -> tfaRunStartup err5 NoClock).
-	 */
-	qcom,msm-mi2s-master = <0 1 0 0>;
+	qcom,msm-mi2s-ext-mclk = <0 0 0 0 0>;
+	qcom,msm-mi2s-master = <0 1 0 0 0>;
 };
 
 &msm_sdw_codec {
