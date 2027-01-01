@@ -22,6 +22,7 @@
 #include <linux/ioctl.h>
 #include <linux/media.h>
 #include <linux/slab.h>
+#include <linux/string.h>
 #include <linux/types.h>
 #include <linux/pci.h>
 #include <linux/usb.h>
@@ -124,6 +125,32 @@ static long media_device_enum_entities(struct media_device *mdev, void *arg)
 	entd->links = ent->num_links - ent->num_backlinks;
 
 	/*
+	 * Legacy Qualcomm mm-camera userspace (Android 8/9 camera HAL) speaks
+	 * the pre-v4.14 Media Controller entity ABI:
+	 *   - video nodes: type = MEDIA_ENT_F_IO_V4L (0x10001),
+	 *     group_id = QCAMERA_VNODE_GROUP_ID (2)
+	 *   - camera subdevs: type = MEDIA_ENT_F_V4L2_SUBDEV_UNKNOWN (0x20000),
+	 *     group_id = legacy MSM_CAMERA_SUBDEV_* number (0..21)
+	 * This kernel's camera_v2 port keeps those legacy numbers in
+	 * entity->function (0x10f00 + number), while the generic core returns
+	 * ent->function in .type and a hardcoded 0 in .group_id.  Translate
+	 * back for the camera media devices so the stock HAL can find entities.
+	 */
+	if (!strcmp(mdev->model, "msm_config") ||
+	    !strcmp(mdev->model, "msm_camera")) {
+		if (is_media_entity_v4l2_video_device(ent)) {
+			entd->type = MEDIA_ENT_F_IO_V4L;
+			entd->group_id = 2;
+		} else if (is_media_entity_v4l2_subdev(ent)) {
+			entd->type = MEDIA_ENT_F_V4L2_SUBDEV_UNKNOWN;
+			if (ent->function >= 0x10f00 &&
+			    ent->function <= 0x10f15)
+				entd->group_id = ent->function - 0x10f00;
+		}
+		goto out_enum;
+	}
+
+	/*
 	 * Workaround for a bug at media-ctl <= v1.10 that makes it to
 	 * do the wrong thing if the entity function doesn't belong to
 	 * either MEDIA_ENT_F_OLD_BASE or MEDIA_ENT_F_OLD_SUBDEV_BASE
@@ -142,6 +169,7 @@ static long media_device_enum_entities(struct media_device *mdev, void *arg)
 			entd->type = MEDIA_ENT_T_DEVNODE_UNKNOWN;
 	}
 
+out_enum:
 	memcpy(&entd->raw, &ent->info, sizeof(ent->info));
 
 	return 0;

@@ -53,7 +53,13 @@ struct msm_sensor_id_info_t32 {
 	unsigned short sensor_id_reg_addr;
 	unsigned short sensor_id;
 	unsigned short sensor_id_mask;
-	struct msm_camera_i2c_reg_setting32 setting;
+	/*
+	 * NOTE: do NOT add msm_camera_i2c_reg_setting32 here.  The 32-bit
+	 * camera HAL on this device was built against the older uapi header
+	 * where msm_sensor_id_info_t had only these three fields.  Adding the
+	 * 20-byte setting member shifts power_setting_array by 20 bytes, so
+	 * the kernel reads size_up from inside the inline array and gets 0.
+	 */
 };
 
 struct msm_camera_sensor_slave_info32 {
