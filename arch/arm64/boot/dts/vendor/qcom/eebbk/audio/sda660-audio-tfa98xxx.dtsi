@@ -199,14 +199,23 @@
 
 &int_codec {
 	status = "okay";
-	/* H7000: PM660L analog (INT) codec has no external codec gpios;
-	   sound machine of_get_named_gpio fails without #gpio-cells on
-	   us_euro_gpio / cdc_pdm / cdc_comp / cdc_dmic pinctrl nodes.
-	   Drop the references (same as official QRD int-codec boards). */
+	/* H7000 uses PM660L internal codec. Keep us-euro-gpios dropped (no
+	   #gpio-cells), but cdc-pdm/comp/dmic pinctrl nodes ARE needed by
+	   msm_int_mclk0_event/msm_dmic_event; sdm660-external-codec.dtsi
+	   disabled them, so re-enable below and keep the phandle properties. */
 	/delete-property/ qcom,us-euro-gpios;
-	/delete-property/ qcom,cdc-pdm-gpios;
-	/delete-property/ qcom,cdc-comp-gpios;
-	/delete-property/ qcom,cdc-dmic-gpios;
+};
+
+&cdc_pdm_gpios {
+	status = "okay";
+};
+
+&cdc_comp_gpios {
+	status = "okay";
+};
+
+&cdc_dmic_gpios {
+	status = "okay";
 };
 
 &pmic_analog_codec {
